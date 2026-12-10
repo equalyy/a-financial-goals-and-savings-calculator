@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def check_launch(folder, port_taken, browser_probe=None):
                 while time.monotonic() < deadline and not browser_file.exists():
                     time.sleep(0.05)
                 assert browser_file.read_text().strip() == url
-            print(f"{Path(command[-1]).name}: port 5000 {'occupied' if port_taken else 'free'}, HTTP 200 on {url}", flush=True)
+            print(f"::notice::{Path(command[-1]).name}: port 5000 {'occupied' if port_taken else 'free'}, HTTP 200 on {url}", flush=True)
         finally:
             if windows:
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], check=False, capture_output=True)
@@ -66,15 +67,21 @@ def check_launch(folder, port_taken, browser_probe=None):
             process.wait(timeout=10)
 
 
-with tempfile.TemporaryDirectory() as root:
-    folder = Path(root)
-    browser_probe = Path("/workspace/work/savings-browser-probe") if sys.platform.startswith("linux") else None
-    with socket.socket() as blocker:
-        try:
-            blocker.bind(("0.0.0.0", 5000))
-        except OSError:
-            check_launch(folder, port_taken=True, browser_probe=browser_probe)
-        else:
-            blocker.listen()
-            check_launch(folder, port_taken=True, browser_probe=browser_probe)
-    check_launch(folder, port_taken=False, browser_probe=browser_probe)
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+try:
+    with tempfile.TemporaryDirectory() as root:
+        folder = Path(root)
+        browser_probe = Path("/workspace/work/savings-browser-probe") if sys.platform.startswith("linux") else None
+        with socket.socket() as blocker:
+            try:
+                blocker.bind(("0.0.0.0", 5000))
+            except OSError:
+                check_launch(folder, port_taken=True, browser_probe=browser_probe)
+            else:
+                blocker.listen()
+                check_launch(folder, port_taken=True, browser_probe=browser_probe)
+        check_launch(folder, port_taken=False, browser_probe=browser_probe)
+except BaseException:
+    message = traceback.format_exc().replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
+    print("::error::" + message, flush=True)
+    raise
