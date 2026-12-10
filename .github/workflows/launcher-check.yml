@@ -1,0 +1,23 @@
+name: Check Windows and macOS launchers
+on:
+  push:
+    branches:
+      - codex/verify-local-launchers-403abdb
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python ".github/check-launchers.py" .
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
