@@ -1,2 +1,3 @@
 savings/static/vendor/** linguist-vendored
 *.bat text eol=crlf
+*.command text eol=lf
