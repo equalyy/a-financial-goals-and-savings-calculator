@@ -28,9 +28,14 @@ class LocalServer(ThreadedWSGIServer):
     allow_reuse_address = sys.platform not in {"win32", "darwin"}
 
     def server_bind(self):
-        if sys.platform == "win32":
-            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         try:
+            if sys.platform == "win32":
+                # Windows can allow loopback to overlap a nonexclusive wildcard bind.
+                if self.port:
+                    with socket.socket() as probe:
+                        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                        probe.bind(("0.0.0.0", self.port))
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             super().server_bind()
         except OSError as error:
             codes = (error.errno, getattr(error, "winerror", None))
