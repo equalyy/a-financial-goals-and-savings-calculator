@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block scripts %}
+  <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}
+{% block main %}
+  <section class="hero" aria-labelledby="hero-heading">
+    <picture class="hero-image">
+      <source media="(max-width: 640px)" srcset="{{ url_for('static', filename='hero-mobile.webp') }}">
+      <img src="{{ url_for('static', filename='hero.webp') }}"
+           srcset="{{ url_for('static', filename='hero-1024.webp') }} 1024w, {{ url_for('static', filename='hero.webp') }} 1536w"
+           sizes="(max-width: 640px) 100vw, 67vw" alt="" fetchpriority="high" width="1536" height="1024">
+    </picture>
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <h1 id="hero-heading">Финансовые цели<br>и накопления</h1>
+        <p>Узнайте, сколько откладывать каждый месяц и когда вы достигнете цели.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#calculator">Рассчитать цель</a>
+          <a class="button button-outline" href="#comparison">Сравнить сценарии</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section goals" id="goals" aria-labelledby="goals-heading">
+    <div class="container">
+      <div class="section-heading heading-with-action">
+        <div>
+          <h2 id="goals-heading">Мои цели</h2>
+          <p>Сохранённые планы и учебные примеры.</p>
+        </div>
+        <a class="section-link" href="{{ url_for('goals.index', _anchor='calculator') }}"><span aria-hidden="true">+</span> Добавить цель</a>
+      </div>
+      {% for message in get_flashed_messages(category_filter=["goals"]) %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+      {% if reports %}
+      <div class="goal-grid">
+        {% for report in reports %}
+          {% set goal = report.scenario %}
+          {% set p = goal.parameters %}
+          {% set result = report.projection %}
+          <article class="card goal-card">
+            <div class="goal-card-top">
+              <span class="card-icon" aria-hidden="true"><span class="target-icon"></span></span>
+              <span class="card-label">{% if goal.is_example %}Учебный сценарий{% else %}<time datetime="{{ goal.created_on }}">{{ goal.created_on }}</time>{% endif %}</span>
+            </div>
+            <h3>{{ p.name }}</h3>
+            <p class="goal-target">{{ p.target | amount }} <span>₽</span></p>
+            <div class="progress-label"><span>К концу срока</span><strong>{{ result.final | amount }} ₽</strong></div>
+            <div class="progress" role="progressbar" aria-label="Прогноз выполнения цели"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ report.progress }}">
+              <span style="width: {{ report.progress }}%"></span>
+            </div>
+            <div class="goal-bottom">
+              <span>{{ p.months }} мес. <span aria-hidden="true">·</span> {{ p.rate | amount }} % годовых</span>
+              <a href="{{ url_for('goals.index', scenario=goal.id, _anchor='calculator') }}">Открыть <span aria-hidden="true">›</span></a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      {% else %}
+        <div class="card empty"><h3>Сценариев пока нет</h3><p>Добавьте финансовую цель, чтобы сохранить расчёт.</p><a class="button button-outline" href="#calculator">Создать цель</a></div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section calculator" id="calculator" aria-labelledby="calculator-heading">
+    <div class="container">
+      <div class="section-heading heading-centered">
+        <h2 id="calculator-heading">Калькулятор накоплений</h2>
+        <p>Задайте параметры цели и рассчитайте свой план.</p>
+      </div>
+      {% for message in get_flashed_messages(category_filter=["calculator"]) %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+      <div class="calculator-grid">
+        <form class="card editor" action="{% if scenario %}{{ url_for('goals.calculate', scenario_id=scenario.id, _anchor='calculator') }}{% else %}{{ url_for('goals.calculate', _anchor='calculator') }}{% endif %}"
+              method="post" novalidate>
+          <h3>{% if scenario %}Параметры сценария{% else %}Новая цель{% endif %}</h3>
+          {% if scenario %}<p class="scenario-meta">{% if scenario.is_example %}Учебный сценарий · {% endif %}Создан <time datetime="{{ scenario.created_on }}">{{ scenario.created_on }}</time></p>{% endif %}
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <fieldset class="mode-group">
+            <legend>Режим расчёта</legend>
+            <div class="mode-control">
+              <label><input name="mode" value="contribution" type="radio" {% if mode == "contribution" %}checked{% endif %}><span>По взносу</span></label>
+              <label><input name="mode" value="term" type="radio" {% if mode == "term" %}checked{% endif %}><span>По сроку</span></label>
+            </div>
+          </fieldset>
+          <p class="required-note">Все поля обязательны.</p>
+          <div class="form-grid">
+            {% set suffixes = {"target": "₽", "initial": "₽", "contribution": "₽", "rate": "%", "months": "мес."} %}
+            {% for field, label in field_labels.items() %}
+              <div class="field {% if field == 'name' %}field-wide{% endif %}">
+                <label for="field-{{ field }}">{{ label }}</label>
+                <div class="input-wrap">
+                  <input id="field-{{ field }}" name="{{ field }}" value="{{ values[field] }}" required
+                         {% if field == "name" %}maxlength="100" placeholder="Например, финансовая подушка"
+                         {% elif field == "months" %}inputmode="numeric" maxlength="3"
+                         {% else %}inputmode="decimal" maxlength="36" placeholder="0,00"{% endif %}
+                         {% if field in errors %}aria-invalid="true" aria-describedby="error-{{ field }}"{% endif %}>
+                  {% if field in suffixes %}<span aria-hidden="true">{{ suffixes[field] }}</span>{% endif %}
+                </div>
+                {% if field in errors %}<p id="error-{{ field }}" class="field-error" role="alert">{{ errors[field] }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <div class="editor-actions">
+            <button type="submit" class="button button-primary" name="action" value="calculate">Рассчитать</button>
+            <button type="submit" class="button button-outline" name="action" value="save">Сохранить</button>
+            {% if scenario %}<a class="delete-link" href="{{ url_for('goals.delete', scenario_id=scenario.id) }}">Удалить</a>{% endif %}
+          </div>
+        </form>
+        <section class="card estimate" aria-labelledby="estimate-heading">
+          <span class="card-icon" aria-hidden="true"><span class="brand-mark"><i></i><i></i><i></i></span></span>
+          <h3 id="estimate-heading">Результат расчёта</h3>
+          {% if result %}
+            <p class="estimate-status">{{ status_labels[result.status] }}</p>
+            <dl class="estimate-metrics">
+              {% if mode == "term" %}
+                <div><dt>Необходимый взнос в месяц</dt><dd class="estimate-number">{{ result.required | amount }} ₽</dd></div>
+                <div><dt>Накопления к концу срока</dt><dd>{{ result.final | amount }} ₽</dd></div>
+              {% else %}
+                <div><dt>Накопления к концу срока</dt><dd class="estimate-number">{{ result.final | amount }} ₽</dd></div>
+                <div><dt>Необходимый взнос в месяц</dt><dd>{{ result.required | amount }} ₽</dd></div>
+              {% endif %}
+              <div><dt>Месяц достижения цели</dt><dd>{{ result.reached if result.reached is not none else 'Недостижима за 600 мес.' }}</dd></div>
+            </dl>
+          {% else %}
+            <p class="estimate-empty">После расчёта здесь появятся прогноз накоплений, необходимый взнос и месяц достижения цели.</p>
+          {% endif %}
+          <p class="estimate-note">Проценты начисляются ежемесячно. Взнос учитывается в конце месяца.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  {% include "comparison.html" %}
+{% endblock %}

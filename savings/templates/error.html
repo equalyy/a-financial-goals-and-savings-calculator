@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ code }}{% endblock %}
+{% block main %}
+<section class="section">
+  <div class="container">
+    <div class="card confirmation">
+      <h1>{% if code == 404 %}Страница недоступна{% else %}Не удалось отправить форму{% endif %}</h1>
+      <p>{{ message }}</p>
+      <a class="button button-primary" href="{{ url_for('goals.index', _anchor='goals') }}">К списку целей</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

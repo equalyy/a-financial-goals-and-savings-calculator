@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Удаление сценария{% endblock %}
+{% block main %}
+<section class="section">
+  <div class="container">
+    <div class="card confirmation">
+      <h1>Удалить сценарий?</h1>
+      <p>Сценарий «{{ scenario.parameters.name }}» будет удалён.</p>
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button class="button button-primary" type="submit">Удалить сценарий</button>
+        <a class="button button-outline" href="{{ url_for('goals.index', scenario=scenario.id, _anchor='calculator') }}">Отмена</a>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+<section class="section comparison" id="comparison" aria-labelledby="comparison-heading">
+  <div class="container">
+    <div class="section-heading heading-centered">
+      <h2 id="comparison-heading">Сравнение сценариев</h2>
+      <p>Выберите до трёх целей и сравните, как растут накопления.</p>
+    </div>
+    {% if reports %}
+      <form class="compare-form" method="get" action="{{ url_for('goals.index', _anchor='comparison') }}">
+        <input type="hidden" name="compare" value="1">
+        {% if scenario %}<input type="hidden" name="scenario" value="{{ scenario.id }}">{% endif %}
+        {% if mode == "term" %}<input type="hidden" name="mode" value="term">{% endif %}
+        <fieldset>
+          <legend class="sr-only">Сценарии для сравнения</legend>
+          {% for report in reports %}
+            {% set goal = report.scenario %}
+            <label class="compare-option">
+              <input type="checkbox" name="compare_id" value="{{ goal.id }}" {% if goal.id in selected_ids %}checked{% endif %}>
+              <span>{{ goal.parameters.name }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+        <button type="submit" class="button button-primary">Сравнить</button>
+      </form>
+    {% endif %}
+    {% if comparison_error %}
+      <p class="compare-empty" role="alert">{{ comparison_error }}</p>
+    {% elif selected %}
+      <figure class="chart-panel">
+        <figcaption class="chart-heading">
+          <h3>Динамика накоплений</h3>
+          <span>Месяцы · ₽{% if chart_data.exponent %} × 10<sup>{{ chart_data.exponent }}</sup>{% endif %}</span>
+        </figcaption>
+        <div class="plot">
+          <canvas id="savings-chart" role="img" aria-label="График накоплений по месяцам" aria-describedby="monthly-caption"></canvas>
+        </div>
+        <script id="chart-data" type="application/json">{{ chart_data | tojson }}</script>
+        <noscript><p>Данные графика доступны в помесячной таблице.</p></noscript>
+      </figure>
+      <div class="comparison-table" tabindex="0" role="region" aria-label="Сводка расчётов">
+        <table>
+          <caption>Итоги сравнения</caption>
+          <thead><tr><th scope="col">Сценарий</th><th scope="col">Цель, ₽</th><th scope="col">К концу срока, ₽</th><th scope="col">Нужно в месяц, ₽</th><th scope="col">Месяц достижения</th><th scope="col">Статус</th></tr></thead>
+          <tbody>
+            {% for report in selected %}
+              {% set goal = report.scenario %}
+              {% set result = report.projection %}
+              <tr>
+                <th scope="row">{{ goal.parameters.name }}{% if goal.is_example %}<small>Учебный сценарий</small>{% endif %}</th>
+                <td>{{ goal.parameters.target | amount }}</td><td>{{ result.final | amount }}</td>
+                <td>{{ result.required | amount }}</td><td>{{ result.reached if result.reached is not none else '—' }}</td>
+                <td>{{ status_labels[result.status] }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <details class="table-details">
+        <summary>Помесячная таблица <span class="details-caption">0 — начальная сумма</span></summary>
+        <div class="comparison-table monthly-table" tabindex="0" role="region" aria-labelledby="monthly-caption">
+          <table>
+            <caption id="monthly-caption">Накопления по месяцам, ₽</caption>
+            <thead><tr><th scope="col">Месяц</th>{% for report in selected %}<th scope="col">{{ report.scenario.parameters.name }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for month in chart_data.months %}
+                <tr><th scope="row">{{ month }}</th>
+                {% for report in selected %}
+                  {% set balances = report.projection.balances %}
+                  <td>{{ (balances[month] | amount) if month < balances | length else '—' }}</td>
+                {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% else %}
+      <p class="compare-empty">{% if reports %}Выберите хотя бы один сценарий, чтобы построить график.{% else %}Сохраните сценарий, чтобы увидеть его здесь.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>

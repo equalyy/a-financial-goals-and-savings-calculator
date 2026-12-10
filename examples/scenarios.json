@@ -1,0 +1,32 @@
+[
+  {
+    "key": "reserve",
+    "name": "Финансовая подушка",
+    "target": "120000.00",
+    "initial": "0.00",
+    "contribution": "10000.00",
+    "rate": "0.00",
+    "months": 12,
+    "created_on": "2026-01-15"
+  },
+  {
+    "key": "deposit",
+    "name": "Первый взнос",
+    "target": "420000.00",
+    "initial": "70000.00",
+    "contribution": "12000.00",
+    "rate": "10.00",
+    "months": 24,
+    "created_on": "2026-01-15"
+  },
+  {
+    "key": "travel",
+    "name": "Большое путешествие",
+    "target": "240000.00",
+    "initial": "30000.00",
+    "contribution": "0.00",
+    "rate": "0.00",
+    "months": 18,
+    "created_on": "2026-01-15"
+  }
+]

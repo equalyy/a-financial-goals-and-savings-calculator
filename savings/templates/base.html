@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>{% block title %}Финансовые цели и накопления{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block scripts %}{% endblock %}
+</head>
+<body id="top">
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header">
+    <div class="global-nav">
+      <div class="container nav-layout">
+        <a class="wordmark" href="{{ url_for('goals.index') }}" aria-label="План накоплений — на главную">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          План накоплений
+        </a>
+        <nav class="desktop-nav" aria-label="Разделы">
+          <a href="{{ url_for('goals.index', _anchor='goals') }}">Мои цели</a>
+          <a href="{{ url_for('goals.index', _anchor='calculator') }}">Калькулятор</a>
+          <a href="{{ url_for('goals.index', _anchor='comparison') }}">Сравнение</a>
+        </nav>
+        <details class="mobile-nav">
+          <summary aria-label="Разделы" title="Разделы"><span></span></summary>
+          <nav aria-label="Разделы">
+            <a href="{{ url_for('goals.index', _anchor='goals') }}">Мои цели</a>
+            <a href="{{ url_for('goals.index', _anchor='calculator') }}">Калькулятор</a>
+            <a href="{{ url_for('goals.index', _anchor='comparison') }}">Сравнение</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+    <div class="sub-nav">
+      <div class="container sub-nav-inner">
+        <a class="sub-title" href="{{ url_for('goals.index') }}">Калькулятор накоплений</a>
+        <a class="button button-primary button-compact" href="{{ url_for('goals.index', _anchor='calculator') }}"><span aria-hidden="true">+</span> Новая цель</a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+  <footer>
+    <div class="container footer-inner">
+      <p>План накоплений <span class="footer-divider" aria-hidden="true"></span> Учебный калькулятор</p>
+      <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>
